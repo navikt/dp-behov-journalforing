@@ -35,6 +35,7 @@ import no.nav.dagpenger.behov.journalforing.journalpost.JournalpostApiHttp.Dokum
 import no.nav.dagpenger.behov.journalforing.journalpost.JournalpostApiHttp.Dokumentvariant.Variant
 import no.nav.dagpenger.behov.journalforing.journalpost.JournalpostApiHttp.Journalpost.Bruker
 import tools.jackson.databind.DeserializationFeature
+import java.time.LocalDateTime
 import java.util.Base64
 
 private val logg = KotlinLogging.logger {}
@@ -109,6 +110,7 @@ internal class JournalpostApiHttp(
         forsøkFerdigstill: Boolean,
         tittel: String?,
         sak: Sak?,
+        datoMottatt: LocalDateTime?,
     ): Resultat {
         val journalpost =
             Journalpost(
@@ -141,6 +143,7 @@ internal class JournalpostApiHttp(
                     },
                 tittel = tittel,
                 sak = sak,
+                datoMottatt = datoMottatt,
             )
 
         return opprett(forsøkFerdigstill, journalpost)
@@ -159,6 +162,7 @@ internal class JournalpostApiHttp(
         val tittel: String? = null,
         val journalfoerendeEnhet: String = "9999",
         val sak: Sak? = null,
+        val datoMottatt: LocalDateTime? = null,
     ) {
         @JsonAutoDetect(fieldVisibility = Visibility.ANY)
         data class Bruker(

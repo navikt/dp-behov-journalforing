@@ -1,6 +1,7 @@
 package no.nav.dagpenger.behov.journalforing.journalpost
 
 import no.nav.dagpenger.behov.journalforing.journalpost.JournalpostApiHttp.Sak
+import java.time.LocalDateTime
 import kotlin.math.log10
 import kotlin.math.pow
 
@@ -13,6 +14,7 @@ internal interface JournalpostApi {
         forsøkFerdigstill: Boolean = false,
         tittel: String? = null,
         sak: Sak? = null,
+        datoMottatt: LocalDateTime? = null,
     ): JournalpostApiHttp.Resultat
 
     suspend fun opprett(

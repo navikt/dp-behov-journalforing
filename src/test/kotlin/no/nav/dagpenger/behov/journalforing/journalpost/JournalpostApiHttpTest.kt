@@ -1,5 +1,6 @@
 package no.nav.dagpenger.behov.journalforing.journalpost
 
+import com.github.navikt.tbd_libs.rapids_and_rivers.asLocalDateTime
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteReadPacket
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import tools.jackson.module.kotlin.jacksonObjectMapper
+import java.time.LocalDate
 import java.util.UUID
 
 internal class JournalpostApiHttpTest {
@@ -72,6 +74,7 @@ internal class JournalpostApiHttpTest {
         tilleggsopplysninger: List<Pair<String, String>> = emptyList(),
     ) {
         val eksternReferanseId = UUID.randomUUID().toString()
+        val datoMottat = LocalDate.of(2026, 1, 1).atStartOfDay()
         runBlocking {
             val mockEngine =
                 MockEngine {
@@ -84,28 +87,30 @@ internal class JournalpostApiHttpTest {
             val apiClient = JournalpostApiHttp(mockEngine, mockk(relaxed = true))
             val resultat =
                 apiClient.opprett(
-                    "brukerident",
-                    listOf(
-                        Dokument(
-                            brevkode = "123",
-                            tittel = "dagpengersøknad",
-                            varianter =
-                                listOf(
-                                    Variant(JPEG, ARKIV, fysiskDokument = ByteArray(2)),
-                                    Variant(PDF, FULLVERSJON, fysiskDokument = ByteArray(2)),
-                                ),
+                    ident = "brukerident",
+                    dokumenter =
+                        listOf(
+                            Dokument(
+                                brevkode = "123",
+                                tittel = "dagpengersøknad",
+                                varianter =
+                                    listOf(
+                                        Variant(JPEG, ARKIV, fysiskDokument = ByteArray(2)),
+                                        Variant(PDF, FULLVERSJON, fysiskDokument = ByteArray(2)),
+                                    ),
+                            ),
+                            Dokument(
+                                brevkode = "456",
+                                tittel = "vedleggtittel",
+                                varianter =
+                                    listOf(
+                                        Variant(JPEG, ARKIV, fysiskDokument = ByteArray(2)),
+                                    ),
+                            ),
                         ),
-                        Dokument(
-                            brevkode = "456",
-                            tittel = "vedleggtittel",
-                            varianter =
-                                listOf(
-                                    Variant(JPEG, ARKIV, fysiskDokument = ByteArray(2)),
-                                ),
-                        ),
-                    ),
-                    eksternReferanseId,
-                    tilleggsopplysninger,
+                    eksternReferanseId = eksternReferanseId,
+                    tilleggsopplysninger = tilleggsopplysninger,
+                    datoMottatt = datoMottat,
                 )
 
             with(mockEngine.requestHistory.first()) {
@@ -128,6 +133,7 @@ internal class JournalpostApiHttpTest {
                 val andreDokument = journalpost["dokumenter"].last()
                 assertEquals("456", andreDokument["brevkode"].asText())
                 assertEquals("vedleggtittel", andreDokument["tittel"].asText())
+                assertEquals(datoMottat, journalpost["datoMottatt"].asLocalDateTime())
 
                 if (tilleggsopplysninger.isNotEmpty()) {
                     journalpost["tilleggsopplysninger"].asIterable().forEachIndexed { index, element ->
