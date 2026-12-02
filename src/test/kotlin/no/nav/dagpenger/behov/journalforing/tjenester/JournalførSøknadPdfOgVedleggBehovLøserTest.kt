@@ -22,7 +22,9 @@ import no.nav.dagpenger.behov.journalforing.journalpost.JournalpostApiHttp.Resul
 import no.nav.dagpenger.behov.journalforing.tjenester.JournalførSøknadPdfOgVedleggBehovLøser.Companion.BEHOV
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Test
+import tools.jackson.databind.node.ObjectNode
 import tools.jackson.module.kotlin.jacksonObjectMapper
+import java.time.LocalDateTime
 import java.time.LocalDateTime.now
 
 internal class JournalførSøknadPdfOgVedleggBehovLøserTest {
@@ -108,6 +110,36 @@ internal class JournalførSøknadPdfOgVedleggBehovLøserTest {
                 originalvariant.fysiskDokument shouldBe forventetSøknaddata
             }
         }
+    }
+
+    @Test
+    fun `skal sende søknadInnsendtTidspunkt som datoMottatt`() {
+        val datoMottatt = slot<LocalDateTime?>()
+        coEvery {
+            journalpostApi.opprett(any(), any(), any(), any(), any(), any(), any(), captureNullable(datoMottatt))
+        } returns Resultat("730212311", false, emptyList(), "Journalpost ferdigstilt")
+        val meldingMedInnsendtTidspunkt =
+            jacksonObjectMapper()
+                .readTree(melding)
+                .let { it as ObjectNode }
+                .put("søknadInnsendtTidspunkt", "2026-11-30T23:59:12.123456")
+                .toString()
+
+        testRapid.sendTestMessage(meldingMedInnsendtTidspunkt)
+
+        datoMottatt.captured shouldBe LocalDateTime.of(2026, 11, 30, 23, 59, 12, 123456000)
+    }
+
+    @Test
+    fun `skal sende datoMottatt som null når søknadInnsendtTidspunkt mangler`() {
+        val datoMottatt = slot<LocalDateTime?>()
+        coEvery {
+            journalpostApi.opprett(any(), any(), any(), any(), any(), any(), any(), captureNullable(datoMottatt))
+        } returns Resultat("730212311", false, emptyList(), "Journalpost ferdigstilt")
+
+        testRapid.sendTestMessage(melding)
+
+        datoMottatt.captured shouldBe null
     }
 
     @Test
