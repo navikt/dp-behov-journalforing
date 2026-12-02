@@ -2,6 +2,8 @@ package no.nav.dagpenger.behov.journalforing.tjenester
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.River
+import com.github.navikt.tbd_libs.rapids_and_rivers.asLocalDateTime
+import com.github.navikt.tbd_libs.rapids_and_rivers.isMissingOrNull
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
@@ -45,7 +47,10 @@ internal class JournalførSøknadPdfOgVedleggBehovLøser(
                     it.requireAll("@behov", listOf(BEHOV))
                     it.forbid("@løsning")
                 }
-                validate { it.requireKey("@behovId", "søknadId", "ident", "type", BEHOV) }
+                validate {
+                    it.requireKey("@behovId", "søknadId", "ident", "type", BEHOV)
+                    it.interestedIn("søknadInnsendtTidspunkt")
+                }
             }.register(this)
     }
 
@@ -85,6 +90,9 @@ internal class JournalførSøknadPdfOgVedleggBehovLøser(
                 val dokumenter: List<Dokument> =
                     listOf(hovedDokument) + packet[BEHOV]["dokumenter"].toList().map { it.toDokument(ident) }
 
+                val søknadInnsendtTidspunkt =
+                    packet["søknadInnsendtTidspunkt"].takeUnless { it.isMissingOrNull() }?.asLocalDateTime()
+
                 sikkerlogg.info { "Oppretter journalpost med $dokumenter" }
                 try {
                     journalpostApi
@@ -93,6 +101,7 @@ internal class JournalførSøknadPdfOgVedleggBehovLøser(
                             dokumenter = dokumenter,
                             eksternReferanseId = behovId,
                             forsøkFerdigstill = true,
+                            datoMottatt = søknadInnsendtTidspunkt,
                         ).let { resultat ->
                             packet["@løsning"] =
                                 mapOf(
